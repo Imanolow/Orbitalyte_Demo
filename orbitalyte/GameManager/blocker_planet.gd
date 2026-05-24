@@ -32,6 +32,7 @@ extends Node2D
 			sprite.self_modulate = tint_color
 
 var sprite: Sprite2D = null
+var pulse_time: float = 0.0
 
 
 func _ready() -> void:
@@ -40,6 +41,11 @@ func _ready() -> void:
 			global_position = world_position
 	
 	_update_sprite()
+
+
+func _process(_delta: float) -> void:
+	"""Update animation."""
+	queue_redraw()
 
 
 func _update_sprite() -> void:
@@ -152,9 +158,25 @@ func draw_orbital_ring() -> void:
 		
 		last_point = current_point
 	
-	# Semi-transparent circle area
-	var points: PackedVector2Array = []
-	for i in range(64):
-		var angle: float = (float(i) / float(64)) * TAU
-		points.append(Vector2.RIGHT.rotated(angle) * orbit_radius)
-	draw_colored_polygon(points, Color.WHITE * Color(1, 1, 1, 0.1))
+	# Animated pulse traveling from circumference to center
+	var pulse_speed: float = 0.4  # Control animation speed here
+	var min_opacity: float = 0.005
+	var max_opacity: float = 0.15
+	var pulse_count: int = 2  # Multiple pulses to allow overlapping
+	
+	# Use actual time for animation
+	var time: float = fmod(Time.get_ticks_msec() / 1000.0, 10.0)
+	
+	# Draw multiple pulses to allow overlapping
+	for pulse_idx in range(pulse_count):
+		var wave_phase: float = fmod(time * pulse_speed - float(pulse_idx) * (1.0 / float(pulse_count)), 1.0)
+		var wave_pos: float = 1.0 - wave_phase  # Travels from 1.0 (circumference) to 0.0 (center)
+		
+		# Calculate pulse position and opacity
+		var current_radius: float = orbit_radius * wave_pos
+		
+		# Continuous linear interpolation from min to max opacity
+		var current_alpha: float = lerp(max_opacity, min_opacity, wave_pos)
+		
+		# Draw the visible pulse circle (filled)
+		draw_circle(Vector2.ZERO, current_radius, Color.WHITE * Color(1, 1, 1, current_alpha), true)
